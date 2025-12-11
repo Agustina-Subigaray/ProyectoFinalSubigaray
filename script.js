@@ -1,81 +1,110 @@
-function encuestaUsuario() {
-  //Creamos un objeto para guardar las respuestas
-  const encuesta = {
-    nombre: "",
-    edad: 0,
-    tipoVelas: ""
-  };
+// ====================== Encuesta ======================
+const formEncuesta = document.getElementById('formEncuesta');
+const resumenEncuesta = document.getElementById('resumenEncuesta');
 
-  //Pedir el nombre
-  while(encuesta.nombre === "" || encuesta.nombre === null) {
-    encuesta.nombre = prompt("¿Cómo es tu nombre?");
-  }
+if (formEncuesta && resumenEncuesta) {
+    formEncuesta.addEventListener('submit', (e) => {
+        e.preventDefault();
 
-  //Pedir la edad
-  while(encuesta.edad <= 0 || isNaN(encuesta.edad)) {
-    encuesta.edad = parseInt(prompt("¿Cuál es tu edad?"));
-  }
+        const nombre = document.getElementById('nombreUsuario').value;
+        const edad = document.getElementById('edadUsuario').value;
+        const tipoVela = document.getElementById('tipoVela').value;
 
-  //Preguntar tipo de vela con números
-  let opcion = 0;
-  while(opcion < 1 || opcion > 6 || isNaN(opcion)) {
-    opcion = parseInt(prompt(`
-Elegí el número de la vela que más te gusta:
-1. Velas para exterior
-2. Velas perfumadas
-3. Velas con formas
-4. Velas rústicas
-5. Velas de té
-6. Velas flotantes
-`));
-  }
+        let recomendacion = "";
+        switch (tipoVela) {
+            case "Velas para exterior":
+                recomendacion = "Perfectas para decorar espacios al aire libre.";
+                break;
+            case "Velas perfumadas":
+                recomendacion = "Ideales para aromatizar tu hogar.";
+                break;
+            case "Velas con formas":
+                recomendacion = "Originales y decorativas.";
+                break;
+            case "Velas rústicas":
+                recomendacion = "Aportan calidez y estilo natural.";
+                break;
+            case "Velas de té":
+                recomendacion = "Pequeñas y versátiles.";
+                break;
+            case "Velas flotantes":
+                recomendacion = "Perfectas para decoraciones con agua.";
+                break;
+        }
 
-  //Asignar significado con switch
-  let descripcionVelas = "";
-  switch(opcion) {
-    case 1:
-      descripcionVelas = "Velas para exterior: perfectas para decorar tu patio o terraza.";
-      break;
-    case 2:
-      descripcionVelas = "Velas perfumadas: aromatizan tu hogar y crean un ambiente acogedor.";
-      break;
-    case 3:
-      descripcionVelas = "Velas con formas: decorativas y originales para cualquier ocasión.";
-      break;
-    case 4:
-      descripcionVelas = "Velas rústicas: estilo natural y cálido para tu espacio.";
-      break;
-    case 5:
-      descripcionVelas = "Velas de té: pequeñas y prácticas para ambientar cualquier lugar.";
-      break;
-    case 6:
-      descripcionVelas = "Velas flotantes: ideales para decorar con agua y dar un efecto relajante.";
-      break;
-  }
+        const encuesta = { nombre, edad, tipoVela, recomendacion };
+        let encuestas = JSON.parse(localStorage.getItem("encuestas")) || [];
+        encuestas.push(encuesta);
+        localStorage.setItem("encuestas", JSON.stringify(encuestas));
 
-  // Guardamos la descripción en el objeto
-  encuesta.tipoVelas = descripcionVelas;
+        resumenEncuesta.innerHTML = `
+            <div class="alert alert-success">
+                <strong>¡Gracias, ${nombre}!</strong><br>
+                Tipo elegido: ${tipoVela}<br>
+                Recomendación: ${recomendacion}
+            </div>
+        `;
 
-  //Mostrar resumen final al usuario
-  alert(`
-¡Gracias por completar la encuesta!
-Nombre: ${encuesta.nombre}
-Edad: ${encuesta.edad}
-Tipo de velas favoritas: ${encuesta.tipoVelas}
-
-Sigue recorriendo nuestra web, y si querés, accede a nuestra sección Inspiración.
-  `);
-
-  //Preguntar si quiere completar otra encuesta
-  let repetir = confirm("¿Querés completar otra encuesta?");
-  if(repetir) {
-    encuestaUsuario(); // se llama a sí misma
-  }
-
-  //Mostrar en consola para depuración
-  console.log(encuesta);
+        formEncuesta.reset();
+    });
 }
 
-//Llamar la función para que se ejecute al cargar la página
-encuestaUsuario();
+// ====================== Catálogo de Velas ======================
+async function cargarVelas() {
+    const catalogo = document.getElementById("catalogo");
+    if (!catalogo) return;
 
+    try {
+        const resp = await fetch("data/velas.json");
+        const velas = await resp.json();
+        mostrarVelas(velas);
+    } catch (error) {
+        console.error("Error cargando velas:", error);
+    }
+}
+
+function mostrarVelas(array) {
+    const catalogo = document.getElementById("catalogo");
+
+    array.forEach(vela => {
+        const card = document.createElement("div");
+        card.classList.add("simulador-card");
+
+        card.innerHTML = `
+            <h3>${vela.nombre}</h3>
+            <p>${vela.descripcion}</p>
+            <p class="precio">$${vela.precio}</p>
+            <button class="btn-agregar" data-id="${vela.id}">Elegir</button>
+        `;
+
+        catalogo.appendChild(card);
+    });
+
+    activarBotones(array);
+}
+
+let seleccion = [];
+
+function activarBotones(velas) {
+    document.querySelectorAll(".btn-agregar").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const vela = velas.find(v => v.id == btn.dataset.id);
+            seleccion.push(vela);
+            mostrarSeleccion();
+        });
+    });
+}
+
+function mostrarSeleccion() {
+    const div = document.getElementById("seleccion");
+    if (!div) return;
+
+    div.innerHTML = `
+        <h2>Tu selección</h2>
+        ${seleccion.map(v => `<p>${v.nombre} - $${v.precio}</p>`).join("")}
+        <hr>
+        <p class="total">Total: $${seleccion.reduce((acc, v) => acc + v.precio, 0)}</p>
+    `;
+}
+
+cargarVelas();
